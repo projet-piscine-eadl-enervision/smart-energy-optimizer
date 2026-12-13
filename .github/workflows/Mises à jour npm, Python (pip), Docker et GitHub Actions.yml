@@ -69,7 +69,9 @@ jobs:
             {
               "onboarding": false,
               "requireConfig": "ignored",
-              "dependencyDashboard": false,
+              "dependencyDashboard": {
+                "enabled": false
+              },
               "automerge": false,
               "prConcurrentLimit": 5,
               "branchConcurrentLimit": 0,
