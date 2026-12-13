@@ -1,0 +1,256 @@
+name: Mises à jour npm, Python (pip), Docker et GitHub Actions
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/Mises à jour npm, Python (pip), Docker et GitHub Actions.yml'
+  push:
+    branches:
+      - 'main'
+    paths:
+      - '.github/workflows/Mises à jour npm, Python (pip), Docker et GitHub Actions.yml'
+      - '.github/dependabot.yml'
+      - '.github/dependabot.yaml'
+  schedule:
+    - cron: '44 7 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Simuler les mises à jour
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mises-a-jour-dependances-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    name: Vérifier les mises à jour
+    if: github.event_name == 'pull_request' || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Déterminer le mode d’exécution
+        id: mode
+        env:
+          REQUESTED_DRY_RUN: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+          HAS_RENOVATE_TOKEN: ${{ github.event_name != 'pull_request' && secrets.RENOVATE_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$REQUESTED_DRY_RUN" == "true" || -f .github/dependabot.yml || -f .github/dependabot.yaml ]]; then
+            echo "dry_run=full" >> "$GITHUB_OUTPUT"
+            if [[ "$HAS_RENOVATE_TOKEN" == "true" ]]; then
+              echo "::notice::Simulation avec RENOVATE_TOKEN."
+            else
+              echo "::notice::Simulation avec le jeton de lecture GitHub Actions."
+            fi
+          elif [[ "$HAS_RENOVATE_TOKEN" != "true" ]]; then
+            echo "::error::Le secret RENOVATE_TOKEN est requis pour ouvrir des PR."
+            exit 1
+          fi
+
+      - name: Exécuter Renovate
+        uses: renovatebot/github-action@ebcbb513d07ead4d9c0c2139064301db05e84a3e # v46.3.15
+        with:
+          renovate-version: '44.264.1'
+          token: ${{ (github.event_name != 'pull_request' && secrets.RENOVATE_TOKEN) || github.token }}
+        env:
+          RENOVATE_DRY_RUN: ${{ steps.mode.outputs.dry_run }}
+          RENOVATE_CONFIG: |
+            {
+              "onboarding": false,
+              "requireConfig": "ignored",
+              "dependencyDashboard": false,
+              "automerge": false,
+              "prConcurrentLimit": 5,
+              "branchConcurrentLimit": 0,
+              "prHourlyLimit": 0,
+              "enabledManagers": [
+                "github-actions",
+                "pip-compile",
+                "npm",
+                "dockerfile"
+              ],
+              "branchPrefix": "renovate-",
+              "hashedBranchLength": 50,
+              "semanticCommits": "enabled",
+              "semanticCommitType": "chore",
+              "pip-compile": {
+                "managerFilePatterns": [
+                  "/(^|\\/)requirements\\.txt$/"
+                ]
+              },
+              "packageRules": [
+                {
+                  "matchManagers": [
+                    "github-actions"
+                  ],
+                  "enabled": false
+                },
+                {
+                  "matchManagers": [
+                    "github-actions"
+                  ],
+                  "matchFileNames": [
+                    ".github/workflows/**",
+                    ".github/actions/**",
+                    "action.yml",
+                    "action.yaml"
+                  ],
+                  "enabled": true
+                },
+                {
+                  "matchManagers": [
+                    "github-actions"
+                  ],
+                  "groupName": "github-actions",
+                  "separateMajorMinor": false,
+                  "semanticCommitType": "ci"
+                },
+                {
+                  "matchManagers": [
+                    "github-actions"
+                  ],
+                  "matchPackageNames": [
+                    "aquasecurity/trivy-action"
+                  ],
+                  "enabled": false
+                },
+                {
+                  "matchManagers": [
+                    "pip-compile"
+                  ],
+                  "enabled": false
+                },
+                {
+                  "matchManagers": [
+                    "pip-compile"
+                  ],
+                  "matchFileNames": [
+                    "api/**",
+                    "etl/**",
+                    "ml/**"
+                  ],
+                  "enabled": true
+                },
+                {
+                  "matchManagers": [
+                    "pip-compile"
+                  ],
+                  "groupName": "python",
+                  "separateMajorMinor": false
+                },
+                {
+                  "matchManagers": [
+                    "npm"
+                  ],
+                  "enabled": false
+                },
+                {
+                  "matchManagers": [
+                    "npm"
+                  ],
+                  "matchFileNames": [
+                    "frontend/**"
+                  ],
+                  "enabled": true
+                },
+                {
+                  "matchManagers": [
+                    "npm"
+                  ],
+                  "groupName": "frontend",
+                  "separateMajorMinor": false
+                },
+                {
+                  "matchManagers": [
+                    "npm"
+                  ],
+                  "matchPackageNames": [
+                    "typescript"
+                  ],
+                  "matchUpdateTypes": [
+                    "major",
+                    "minor"
+                  ],
+                  "enabled": false
+                },
+                {
+                  "matchManagers": [
+                    "npm"
+                  ],
+                  "matchPackageNames": [
+                    "@types/node"
+                  ],
+                  "matchUpdateTypes": [
+                    "major"
+                  ],
+                  "enabled": false
+                },
+                {
+                  "matchManagers": [
+                    "dockerfile"
+                  ],
+                  "enabled": false
+                },
+                {
+                  "matchManagers": [
+                    "dockerfile"
+                  ],
+                  "matchFileNames": [
+                    "api/**",
+                    "etl/**",
+                    "ml/**",
+                    "frontend/**",
+                    "db/**"
+                  ],
+                  "enabled": true
+                },
+                {
+                  "matchManagers": [
+                    "dockerfile"
+                  ],
+                  "groupName": "images",
+                  "separateMajorMinor": false
+                },
+                {
+                  "matchManagers": [
+                    "dockerfile"
+                  ],
+                  "matchPackageNames": [
+                    "python",
+                    "library/python"
+                  ],
+                  "matchUpdateTypes": [
+                    "major",
+                    "minor"
+                  ],
+                  "enabled": false
+                },
+                {
+                  "matchManagers": [
+                    "dockerfile"
+                  ],
+                  "matchPackageNames": [
+                    "node",
+                    "library/node"
+                  ],
+                  "matchUpdateTypes": [
+                    "major"
+                  ],
+                  "enabled": false
+                }
+              ],
+              "repositories": [
+                "${{ github.repository }}"
+              ]
+            }
