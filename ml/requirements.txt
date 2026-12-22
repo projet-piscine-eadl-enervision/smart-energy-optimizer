@@ -116,11 +116,11 @@ markupsafe==3.0.4
     #   werkzeug
 matplotlib==3.11.2
     # via mlflow
-mlflow==3.17.2
-    # via -r ml/requirements.in
-mlflow-skinny==3.17.2
+mlflow==3.18.0
+    # via -r requirements.in
+mlflow-skinny==3.18.0
     # via mlflow
-mlflow-tracing==3.17.2
+mlflow-tracing==3.18.0
     # via mlflow
 multidict==7.1.0
     # via
@@ -162,7 +162,7 @@ packaging==26.3
     #   skops
 pandas==3.0.6
     # via
-    #   -r ml/requirements.in
+    #   -r requirements.in
     #   mlflow
 pillow==13.0.0
     # via matplotlib
@@ -179,7 +179,7 @@ protobuf==7.36.2
     #   mlflow-tracing
     #   opentelemetry-proto
 psycopg==3.3.6
-    # via -r ml/requirements.in
+    # via -r requirements.in
 psycopg-binary==3.3.6
     # via psycopg
 pyarrow==25.0.1
@@ -206,8 +206,10 @@ python-dateutil==2.9.0.post0
     #   pandas
 python-dotenv==1.2.4
     # via
-    #   -r ml/requirements.in
+    #   -r requirements.in
     #   mlflow-skinny
+python-multipart==0.0.37
+    # via mlflow-skinny
 pyyaml==6.0.3
     # via mlflow-skinny
 requests==2.34.2
@@ -217,7 +219,7 @@ requests==2.34.2
     #   mlflow-skinny
 scikit-learn==1.9.1
     # via
-    #   -r ml/requirements.in
+    #   -r requirements.in
     #   mlflow
     #   skops
 scipy==1.18.1
